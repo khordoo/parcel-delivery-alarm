@@ -99,7 +99,7 @@ def make_handler(monitor: Monitor, port: int):
                 return self._json(200, store.recent_events(500, include_polls=True))
             if method == "POST" and path == "/api/packages":
                 return self._add(self._body())
-            m = re.fullmatch(r"/api/packages/([0-9a-f]{10})(/check|/resume)?", path)
+            m = re.fullmatch(r"/api/packages/([0-9a-f]{10})(/check|/resume|/move)?", path)
             if m:
                 pkg = store.get(m.group(1))
                 if not pkg:
@@ -112,6 +112,8 @@ def make_handler(monitor: Monitor, port: int):
                 if method == "POST" and m.group(2) == "/check":
                     monitor.check_now(pkg.id)
                     return self._json(200, {"ok": True})
+                if method == "POST" and m.group(2) == "/move":
+                    return self._json(200, {"moved": store.move(pkg.id, str(self._body().get("dir", "")))})
                 if method == "POST" and m.group(2) == "/resume":
                     store.update(pkg.id, active=True, consecutive_errors=0)
                     store.log_event("resumed", pkg)

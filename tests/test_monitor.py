@@ -285,5 +285,40 @@ class SeenAtTest(unittest.TestCase):
         self.assertEqual(ev[0]["seen_at"], 42.0)
 
 
+class OrderingTest(unittest.TestCase):
+    def nums(self, store):
+        return [p.tracking_number for p in store.sorted()]
+
+    def test_new_on_top_and_manual_moves_persist(self):
+        m = make_monitor([OFD])
+        for n in ("A", "B", "C"):
+            add(m, n)
+        self.assertEqual(self.nums(m.store), ["C", "B", "A"])
+        c = next(p for p in m.store.packages.values() if p.tracking_number == "C")
+        self.assertTrue(m.store.move(c.id, "down"))
+        self.assertEqual(self.nums(m.store), ["B", "C", "A"])
+        self.assertTrue(m.store.move(c.id, "down"))
+        self.assertFalse(m.store.move(c.id, "down"), "already at the bottom")
+        self.assertEqual(self.nums(Store(m.store.dir)), ["B", "A", "C"], "order survives restart")
+        self.assertEqual([d["tracking_number"] for d in m.state()["packages"]], ["B", "A", "C"])
+
+    def test_finished_packages_stay_below_active(self):
+        m = make_monitor([OFD])
+        a, b = add(m, "A"), add(m, "B")
+        m.store.update(b.id, active=False)
+        self.assertEqual(self.nums(m.store), ["A", "B"])
+        self.assertFalse(m.store.move(a.id, "down"), "can't move an active one below finished ones")
+        self.assertFalse(m.store.move(b.id, "up"))
+
+    def test_legacy_state_keeps_newest_first(self):
+        import json
+        m = make_monitor([OFD])
+        pkgs = [Package(tracking_number=n, carrier="scripted", added_at=t).to_dict() for n, t in (("OLD", 1.0), ("NEW", 2.0))]
+        for d in pkgs:
+            d.pop("order")
+        m.store.path.write_text(json.dumps({"settings": {}, "packages": pkgs}))
+        self.assertEqual(self.nums(Store(m.store.dir)), ["NEW", "OLD"])
+
+
 if __name__ == "__main__":
     unittest.main()

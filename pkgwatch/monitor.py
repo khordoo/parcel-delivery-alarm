@@ -406,7 +406,7 @@ class Monitor:
                 d["next_check_at"] = self._next.get(p.id) if p.active else None
                 d["checking"] = p.id in self._inflight
             pkgs.append(d)
-        pkgs.sort(key=lambda d: (not d["active"], -d["added_at"]))
+        pkgs.sort(key=lambda d: (not d["active"], d["order"], -d["added_at"]))
         return {
             "packages": pkgs,
             "alarm": self.alarm.active,

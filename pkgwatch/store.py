@@ -58,6 +58,10 @@ class Store:
         for d in raw.get("packages") or []:
             p = Package.from_dict(d)
             self.packages[p.id] = p
+        if self.packages and all(p.order == 0.0 for p in self.packages.values()):
+            # State from before manual ordering existed: keep the old look (newest first).
+            for i, p in enumerate(sorted(self.packages.values(), key=lambda p: -p.added_at)):
+                p.order = float(i)
 
     def save(self):
         with self.lock:
@@ -73,6 +77,7 @@ class Store:
             for p in self.packages.values():
                 if p.carrier == pkg.carrier and p.tracking_number == pkg.tracking_number:
                     return p
+            pkg.order = min((p.order for p in self.packages.values()), default=1.0) - 1.0  # new ones on top
             self.packages[pkg.id] = pkg
             self.save()
             return pkg
@@ -82,6 +87,28 @@ class Store:
             p = self.packages.pop(pkg_id, None)
             self.save()
             return p
+
+    def sorted(self) -> list[Package]:
+        """Display order: active packages first, then finished ones; manual order within each."""
+        with self.lock:
+            return sorted(self.packages.values(), key=lambda p: (not p.active, p.order, -p.added_at))
+
+    def move(self, pkg_id: str, direction: str) -> bool:
+        """Swap with the neighbour above/below inside the same group (active or finished)."""
+        with self.lock:
+            pkg = self.packages.get(pkg_id)
+            if pkg is None or direction not in ("up", "down"):
+                return False
+            group = [p for p in self.sorted() if p.active == pkg.active]
+            for i, p in enumerate(group):  # normalize so swaps are always well-defined
+                p.order = float(i)
+            i = group.index(pkg)
+            j = i - 1 if direction == "up" else i + 1
+            if not 0 <= j < len(group):
+                return False
+            group[i].order, group[j].order = group[j].order, group[i].order
+            self.save()
+            return True
 
     def get(self, pkg_id: str) -> Package | None:
         with self.lock:

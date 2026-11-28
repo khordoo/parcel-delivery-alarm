@@ -207,7 +207,8 @@ function render(){
   const sel=$("#car");
   if(sel.options.length===1) S.carriers.forEach(c=>sel.add(new Option(c.name,c.id)));
 
-  const rows=S.packages.map(p=>{
+  const rows=S.packages.map((p,i,a)=>{
+    const first=i===0||a[i-1].active!==p.active, last=i===a.length-1||a[i+1].active!==p.active;
     const fresh=p.last_change_at&&S.now-p.last_change_at<900;  // highlight changes for 15 min
     const st=`<span class="pill s-${p.status}${fresh?" fresh":""}" title="changed ${esc(ago(p.last_change_at))}">${esc(p.status_text)}</span>${fresh?'<span class="newtag">NEW</span>':""}`;
     const lat=(p.alerted_at&&p.carrier_event_time&&!p.date_only)?` <span class="mute">(+${dur(p.alerted_at-p.carrier_event_time)})</span>`:"";
@@ -230,7 +231,8 @@ function render(){
         ${p.active?`<button onclick="act('${p.id}','check')">Check now</button>`:`<button onclick="act('${p.id}','resume')">Resume</button>`}
         ${p.alerted_at&&!p.acknowledged_at?`<button onclick="ack('${p.id}')">Ack</button>`:""}
         ${p.public_url?`<a class="btn" href="${esc(p.public_url)}" target="_blank" rel="noopener">Open</a>`:""}
-        <button class="danger" onclick="del('${p.id}')">Remove</button></div></td></tr>`;
+        <button class="danger" onclick="del('${p.id}')">Remove</button>
+        <button title="Move up" onclick="move('${p.id}','up')" ${first?"disabled":""}>▲</button><button title="Move down" onclick="move('${p.id}','down')" ${last?"disabled":""}>▼</button></div></td></tr>`;
   });
   $("#pkgs").innerHTML=rows.join("")||`<tr><td colspan="6" class="mute">No packages yet.</td></tr>`;
 
@@ -251,6 +253,7 @@ async function addPkg(ev){ev.preventDefault();const btn=$("#addBtn");btn.disable
     $("#inp").value="";$("#nm").value="";$("#iv").value="";$("#dt").value="";toast("Added — first check running");refresh()}
   catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent="Add"}}
 async function act(id,a){try{await api("POST",`/api/packages/${id}/${a}`);refresh()}catch(e){toast(e.message)}}
+async function move(id,dir){try{await api("POST",`/api/packages/${id}/move`,{dir});refresh()}catch(e){toast(e.message)}}
 async function del(id){if(!confirm("Stop monitoring and remove this package?"))return;try{await api("DELETE",`/api/packages/${id}`);refresh()}catch(e){toast(e.message)}}
 async function ack(id){try{await api("POST","/api/ack",id?{id}:{});refresh()}catch(e){toast(e.message)}}
 async function test(ch){try{const r=await api("POST","/api/test",{channels:ch});$("#testOut").textContent=Object.entries(r).map(([k,v])=>k+": "+v).join(" · ");refresh()}catch(e){toast(e.message)}}

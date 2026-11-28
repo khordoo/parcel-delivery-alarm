@@ -113,6 +113,7 @@ class Package:
     alert_status: str = ""
     acknowledged_at: float | None = None
     pushover_receipt: str = ""
+    order: float = 0.0  # display position (lower = higher on the page)
 
     def to_dict(self) -> dict:
         return asdict(self)
