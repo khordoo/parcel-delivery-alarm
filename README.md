@@ -24,7 +24,16 @@ On the first real delivery it was tested on:
 | **PkgWatch alarm (Mac + iPhone)** | **2:17:36 PM** |
 | Amazon shows "Delivered" | 2:35 PM |
 
-That's **~17 minutes earlier than Amazon**, on a single delivery so far; the gap will vary by carrier and day.
+That's **~17 minutes earlier than Amazon**. ASL doesn't send its own delivery email, so without PkgWatch, Amazon was the first to tell you.
+
+It's not only about speed. Intelcom already emails the moment the driver scans. On one Intelcom delivery, the scan, Intelcom's email and the PkgWatch alarm all landed within the same 15 seconds, and Amazon's page caught up within ~3 minutes. That email would have gone unnoticed for a while. The siren and an iPhone alert that rings through Do Not Disturb until acknowledged did not.
+
+| | Driver scan → Amazon | Carrier's own email | PkgWatch |
+|---|---|---|---|
+| **ASL** | ~20 min | none | alarm ~2 min after scan |
+| **Intelcom** | under 3 min | same minute | alarm 15 s after scan; impossible to miss |
+
+These are single deliveries so far; the numbers will vary by carrier and day.
 
 ## Quick start
 
