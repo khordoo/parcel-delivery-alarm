@@ -177,7 +177,9 @@ Tested in November 2026 with a real ASL package (out for delivery → delivered)
 
 ## Advanced
 
-Command line (run inside the project folder):
+Shortcuts (run inside the project folder): `make status`, `make open`, `make restart`, `make stop` / `make start`, `make logs`, `make test`. Run `make` to list them all.
+
+Command line:
 
 ```bash
 python3 -m pkgwatch set-pushover           # store Pushover keys from the terminal
